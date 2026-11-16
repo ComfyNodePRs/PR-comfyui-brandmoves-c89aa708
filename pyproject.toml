@@ -1,0 +1,18 @@
+# THE BRANDMOVES ADD-ON FOR COMFYUI, as the Comfy registry reads it (registry.comfy.org; ComfyUI Manager installs from it).
+# ADR-22 (docs/DECISIONS.md). Publishing needs Daniel's publisher on the registry and its key: docs/concepts/studio.md
+# § On my computer, "Publishing".
+[project]
+name = "comfyui-brandmoves"
+description = "Make your BrandMoves pictures on your own computer, for free. Connect ComfyUI to BrandMoves with one code."
+version = "0.1.0"
+license = { file = "LICENSE" }
+# Nothing to install: aiohttp, torch and psutil are ComfyUI's own.
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/dansbrandmoves/comfyui-brandmoves"
+
+[tool.comfy]
+PublisherId = "brandmoves"
+DisplayName = "BrandMoves"
+includes = ["web"]
