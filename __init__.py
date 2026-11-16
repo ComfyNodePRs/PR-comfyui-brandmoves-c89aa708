@@ -6,7 +6,9 @@ ComfyUI loads this folder as an add-on. It adds no nodes to the canvas. It adds:
   - two small addresses on this ComfyUI, for that box: GET /brandmoves/status and
     POST /brandmoves/pair;
   - the link (link.py): one outbound socket to BrandMoves, on its own thread, which runs
-    the jobs BrandMoves sends on this ComfyUI and sends the pictures back.
+    the jobs BrandMoves sends on this ComfyUI and sends the pictures back;
+  - equip (equip.py): over that same link, downloads the free image tools BrandMoves names for
+    this computer (from Hugging Face, and pinned add-ons from GitHub) into ComfyUI's own folders.
 """
 
 import asyncio
@@ -16,6 +18,7 @@ import threading
 
 from aiohttp import web
 
+from .equip import Equip
 from .link import DEFAULT_ADDRESS, KeyStore, Link
 from .machine import report
 
@@ -47,8 +50,9 @@ def _comfy_address():
 
 def _machine():
     import folder_paths
+    import nodes
 
-    return report(folder_paths, _comfy_dir())
+    return report(folder_paths, _comfy_dir(), nodes.NODE_CLASS_MAPPINGS)
 
 
 def _store():
@@ -70,7 +74,9 @@ class _Running:
     def _run(self):
         asyncio.set_event_loop(self.loop)
         # BRANDMOVES_ADDRESS: a developer's machine pointed at BrandMoves' staging copy. Never set for a person.
-        self.link = Link(os.environ.get("BRANDMOVES_ADDRESS") or DEFAULT_ADDRESS, _comfy_address, _machine, _store())
+        import folder_paths
+
+        self.link = Link(os.environ.get("BRANDMOVES_ADDRESS") or DEFAULT_ADDRESS, _comfy_address, _machine, _store(), Equip(folder_paths))
         self.ready.set()
         self.loop.run_until_complete(self.link.run_forever())
 

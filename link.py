@@ -19,7 +19,7 @@ import uuid
 
 import aiohttp
 
-ADDON_VERSION = "0.1.0"
+ADDON_VERSION = "0.1.1"
 DEFAULT_ADDRESS = "https://app.brandmoves.ai"
 PING_SECONDS = 30
 POLL_SECONDS = 1.0
@@ -108,9 +108,10 @@ class Link:
     comfy     a function answering this ComfyUI's loopback base URL ("http://127.0.0.1:8188")
     machine   a function answering what this computer is (machine.py report)
     store     the KeyStore
+    equip     the Equip (equip.py) that downloads the free image tools BrandMoves names, or None outside ComfyUI
     """
 
-    def __init__(self, address, comfy, machine, store):
+    def __init__(self, address, comfy, machine, store, equip=None):
         self.address = (address or DEFAULT_ADDRESS).rstrip("/")
         self.comfy = comfy
         self.machine = machine
@@ -125,6 +126,9 @@ class Link:
         self._ws = None
         self._stop = False
         self._session = None
+        self.equip = equip
+        if equip is not None:
+            equip.attach(send=self._send, ready=self._hello, session=self.session, comfy=self.comfy)
 
     # ---- status, for the BrandMoves box in ComfyUI ----
 
@@ -198,7 +202,7 @@ class Link:
             raise
         self._ws = ws
         self._set("connected", Says.CONNECTED)
-        await self._send({"t": "hello", "machine": self.machine(), "addon": ADDON_VERSION})
+        await self._hello()
         pinger = asyncio.create_task(self._ping(ws))
         try:
             async for msg in ws:
@@ -221,6 +225,9 @@ class Link:
             except (aiohttp.ClientError, ConnectionResetError, RuntimeError):
                 return
 
+    async def _hello(self):
+        await self._send({"t": "hello", "machine": self.machine(), "addon": ADDON_VERSION})
+
     async def _send(self, message):
         ws = self._ws
         if ws is not None and not ws.closed:
@@ -240,7 +247,16 @@ class Link:
         elif m.get("t") == "cancel" and isinstance(m.get("job"), str):
             await self.cancel_job(m["job"])
         elif m.get("t") == "look":
-            await self._send({"t": "hello", "machine": self.machine(), "addon": ADDON_VERSION})
+            await self._hello()
+        elif m.get("t") == "equip":
+            if self.equip is None:
+                kit = m.get("kit") if isinstance(m.get("kit"), str) else None
+                says = "This ComfyUI cannot take downloads from BrandMoves."
+                await self._send({"t": "equip", "kit": kit, "state": "failed", "done": 0, "total": 0, "file": None, "says": says, "restart": False})
+            else:
+                await self.equip.heard(m)
+        elif m.get("t") == "equip_stop" and self.equip is not None:
+            await self.equip.stop()
 
     # ---- a job, on this ComfyUI ----
 
@@ -349,6 +365,8 @@ class Link:
 
     async def close(self):
         self._stop = True
+        if self.equip is not None:
+            await self.equip.stop(quiet=True)
         self._paired.set()
         if self._ws is not None and not self._ws.closed:
             await self._ws.close()

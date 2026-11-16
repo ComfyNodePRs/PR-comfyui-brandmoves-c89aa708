@@ -1,0 +1,4 @@
+{
+  "comfyui-inpaint-nodes": { "owner": "Acly", "repo": "comfyui-inpaint-nodes", "commit": "5b7681746fe19e563113d27366ba85236bc1ba5b" },
+  "ComfyUI-GGUF": { "owner": "city96", "repo": "ComfyUI-GGUF", "commit": "6ea2651e7df66d7585f6ffee804b20e92fb38b8a" }
+}

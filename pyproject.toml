@@ -4,7 +4,7 @@
 [project]
 name = "comfyui-brandmoves"
 description = "Make your BrandMoves pictures on your own computer, for free. Connect ComfyUI to BrandMoves with one code."
-version = "0.1.0"
+version = "0.1.1"
 license = { file = "LICENSE" }
 # Nothing to install: aiohttp, torch and psutil are ComfyUI's own.
 dependencies = []

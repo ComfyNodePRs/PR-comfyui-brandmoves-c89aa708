@@ -1,0 +1,13 @@
+# What the add-on's TESTS need beyond Python itself (the add-on installs nothing: aiohttp is ComfyUI's own). The close
+# installs these, exactly, into .venv-addon/ (repo-ignored) and runs tests/ there: `npm run addon -- test`.
+aiohttp==3.12.15
+aiohappyeyeballs==2.7.1
+aiosignal==1.4.0
+attrs==26.1.0
+frozenlist==1.8.0
+idna==3.20
+multidict==6.9.1
+propcache==0.5.4
+yarl==1.25.1
+async-timeout==5.0.1; python_version < "3.11"
+typing-extensions==4.15.0; python_version < "3.13"

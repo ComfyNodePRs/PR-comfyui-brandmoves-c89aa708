@@ -279,6 +279,8 @@ class AddressTest(unittest.TestCase):
 class MachineTest(unittest.TestCase):
     def test_reports_the_machine_without_asking(self):
         class Folders:
+            folder_names_and_paths = {k: ([HERE], set()) for k in ("checkpoints", "background_removal", "inpaint", "custom_nodes", "configs")}
+
             def get_filename_list(self, kind):
                 return ["sd_xl_base_1.0.safetensors"] if kind == "checkpoints" else []
 
@@ -290,10 +292,34 @@ class MachineTest(unittest.TestCase):
 
         r = machine.report(Folders(), None)
         self.assertEqual(r["models"]["checkpoints"], ["sd_xl_base_1.0.safetensors"])
+        self.assertEqual(sorted(r["models"]), ["background_removal", "checkpoints", "inpaint"], "every models folder ComfyUI knows, and only those")
         self.assertIn(r["system"], ("windows", "mac", "linux", "other"))
         self.assertIsInstance(r["diskFree"], int)
-        self.assertEqual(set(r), {"name", "system", "card", "memory", "diskFree", "comfy", "models", "packs"})
+        self.assertEqual(set(r), {"name", "system", "card", "memory", "diskFree", "comfy", "models", "packs", "packCommits", "nodes"})
+        self.assertEqual(r["nodes"], [])
         self.assertIsInstance(machine.report(None, None)["models"], dict, "outside ComfyUI it still answers")
+
+    def test_reports_the_node_classes_and_the_commit_of_each_pack_brandmoves_installed(self):
+        root = tempfile.mkdtemp()
+        for name, marker in (("ours", {"commit": "a" * 40, "ready": True}), ("half", {"commit": "b" * 40, "ready": False}), ("theirs", None)):
+            os.makedirs(os.path.join(root, name))
+            if marker:
+                with open(os.path.join(root, name, machine.MARKER), "w", encoding="utf-8") as f:
+                    json.dump(marker, f)
+
+        class Folders:
+            folder_names_and_paths = {"custom_nodes": ([root], set())}
+
+            def get_folder_paths(self, kind):
+                return [root]
+
+            def get_output_directory(self):
+                return root
+
+        r = machine.report(Folders(), None, {"VAELoader": object, "INPAINT_LoadInpaintModel": object, "KSampler": object})
+        self.assertEqual(r["packs"], ["half", "ours", "theirs"])
+        self.assertEqual(r["packCommits"], {"ours": "a" * 40}, "only a pack BrandMoves finished installing names a commit")
+        self.assertEqual(r["nodes"], ["INPAINT_LoadInpaintModel", "KSampler", "VAELoader"])
 
 
 if __name__ == "__main__":
