@@ -1,24 +1,28 @@
-# PUBLISHES THE BRANDMOVES ADD-ON TO THE COMFY REGISTRY (registry.comfy.org, publisher `brandmoves`), so ComfyUI's
-# Extensions search finds it. This file runs in the PUBLIC repo dansbrandmoves/comfyui-brandmoves, which is pushed from
-# the private BrandMoves repo's addons/comfyui-brandmoves (its one source). A new `version` in pyproject.toml on main is
-# a new release. The key is the repo secret REGISTRY_ACCESS_TOKEN. How: docs/concepts/studio.md § On my computer.
-name: Publish to the Comfy registry
-
+name: Publish to Comfy registry
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ["pyproject.toml"]
+    branches:
+      - main
+      - master
+    paths:
+      - "pyproject.toml"
 
 permissions:
   issues: write
 
 jobs:
-  publish:
+  publish-node:
+    name: Publish Custom Node to registry
     runs-on: ubuntu-latest
-    if: ${{ github.repository == 'dansbrandmoves/comfyui-brandmoves' }}
+    if: ${{ github.repository_owner == 'dansbrandmoves' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: Comfy-Org/publish-node-action@v1
+      - name: Check out code
+        uses: actions/checkout@v4
         with:
+          submodules: true
+      - name: Publish Custom Node
+        uses: Comfy-Org/publish-node-action@v1
+        with:
+          ## Add your own personal access token to your Github Repository secrets and reference it here.
           personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
